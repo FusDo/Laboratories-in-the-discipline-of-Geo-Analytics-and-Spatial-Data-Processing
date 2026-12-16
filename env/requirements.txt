@@ -1,0 +1,12 @@
+# PyPI-добор к environment.yml. Устанавливается ПОСЛЕ conda: pip не должен
+# переустанавливать бинарные геопакеты (GDAL/GEOS/PROJ идут из conda-forge).
+h3==4.5.1
+lonboard==0.17.0
+movingpandas==0.22.4
+overturemaps==0.17.0
+pystac-client==0.9.0
+stac-geoparquet==0.7.0
+pmtiles==3.5.0
+streamlit==1.50.0
+nbstripout==0.8.1
+jupytext==1.17.2

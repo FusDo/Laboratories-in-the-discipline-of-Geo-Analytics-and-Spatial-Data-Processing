@@ -1,0 +1,83 @@
+name: geocourse
+
+services:
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: geoanalytics-lab:2026
+    container_name: geo-jupyter
+    ports:
+      - "8888:8888"
+    environment:
+      JUPYTER_TOKEN: geolab
+      # внутри сети compose БД доступна по имени сервиса, а не по localhost
+      PGHOST: postgis
+      PGPORT: "5432"
+      PGUSER: geo
+      PGPASSWORD: geo
+      PGDATABASE: geolab
+      # S3-совместимое хранилище: boto3 и DuckDB httpfs читают эти переменные
+      AWS_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      AWS_REGION: us-east-1
+      GEOLAB_DATA_DIR: /home/jovyan/work/data
+      # 1/true/yes — режим без сети; задаётся на хосте: GEOLAB_OFFLINE=1 docker compose up -d
+      GEOLAB_OFFLINE: "${GEOLAB_OFFLINE:-}"
+    volumes:
+      - ./../labs:/home/jovyan/work/labs
+      - ./../data:/home/jovyan/work/data
+      - jupyter-home:/home/jovyan/.local
+    depends_on:
+      postgis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 6g
+    restart: unless-stopped
+
+  postgis:
+    image: postgis/postgis:17-3.5
+    platform: linux/amd64
+    container_name: geo-postgis
+    ports:
+      - "55432:5432"
+    environment:
+      POSTGRES_DB: geolab
+      POSTGRES_USER: geo
+      POSTGRES_PASSWORD: geo
+    volumes:
+      - postgis-data:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U geo -d geolab"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    container_name: geo-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgis-data:
+  minio-data:
+  jupyter-home:

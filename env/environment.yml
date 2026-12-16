@@ -1,0 +1,45 @@
+# Геостек учебного стенда, conda-forge.
+# Версии соответствуют эталонному выводу env_report() из ЛР1 (раздел «Примеры»).
+# Если сборка упадёт на конкретном пине — это первый кандидат на ослабление
+# (например, python=3.13 вместо python=3.13.15), см. README, раздел «Если сборка падает».
+name: base
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13.15
+  # нативный фундамент: одна согласованная тройка
+  - gdal=3.13.3
+  - geos=3.14.1
+  - proj=9.9.0
+  # ядро геоаналитики
+  - geopandas=1.2.1
+  - shapely=2.2.0
+  - pyproj=3.8.0
+  - pyogrio=0.13.0
+  - pyarrow=26.0.1
+  - duckdb=1.5.6
+  - rasterio=1.5.2
+  # пространственная статистика
+  - libpysal=4.15.1
+  - esda=2.10.0
+  - mapclassify=2.11.0
+  - spopt=0.7.0
+  # визуализация и ML
+  - matplotlib=3.11.2
+  - scikit-learn=1.9.1
+  - folium=1.0.0
+  # доступ к PostGIS и S3 из Python
+  - sqlalchemy=2.0.44
+  - psycopg2=2.9.10
+  - geoalchemy2=0.20.0
+  - boto3
+  # ноутбуки и утилиты
+  - jupyterlab=4.4
+  - ipykernel
+  - nbformat
+  - nbclient
+  - requests
+  - lxml
+  - tqdm
+  - tabulate
+  - pip

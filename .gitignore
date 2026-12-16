@@ -1,0 +1,11 @@
+data/
+.env
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.tar
+*.tar.gz
+.pytest_cache/
