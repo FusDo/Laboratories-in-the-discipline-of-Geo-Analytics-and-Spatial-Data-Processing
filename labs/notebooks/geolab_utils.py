@@ -392,16 +392,18 @@ def demo_polygons(rows: int = 12, cols: int = 12, seed: int = SEED):
     dy = (ymax - ymin) / rows
 
     records = []
+    x_edges = np.linspace(xmin, xmax, cols + 1)
+    y_edges = np.linspace(ymin, ymax, rows + 1)
     for row in range(rows):
         for col in range(cols):
-            x0 = xmin + col * dx
-            y0 = ymin + row * dy
             records.append(
                 {
                     "id": f"r{row:02d}c{col:02d}",
                     "row": row,
                     "col": col,
-                    "geometry": box(x0, y0, x0 + dx, y0 + dy),
+                    "geometry": box(
+                        x_edges[col], y_edges[row], x_edges[col + 1], y_edges[row + 1]
+                    ),
                 }
             )
 
@@ -430,6 +432,16 @@ def demo_polygons(rows: int = 12, cols: int = 12, seed: int = SEED):
     grid["population"] = population
     grid["value"] = value
     grid["density_km2"] = np.round(population / cell_area_km2, 1)
+
+    # Поля для ЛР5 (ESDA): гладкий латентный сигнал и производные с малым шумом.
+    latent_field = (intensity - intensity.mean()) / (intensity.std() or 1.0)
+    grid["latent_field"] = np.round(latent_field, 4)
+    grid["income"] = np.round(
+        (52_000 + 14_000 * latent_field) * rng.lognormal(0.0, 0.04, size=len(grid))
+    )
+    grid["card_penetration"] = np.round(
+        np.clip(0.35 + 0.10 * latent_field + rng.normal(0.0, 0.015, size=len(grid)), 0.05, 0.95), 3
+    )
     return grid
 
 
