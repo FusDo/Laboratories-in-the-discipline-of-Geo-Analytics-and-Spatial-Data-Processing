@@ -38,6 +38,25 @@ services:
           memory: 6g
     restart: unless-stopped
 
+  dashboard:
+    build:
+      context: ../labs/dashboard
+      dockerfile: Dockerfile
+    image: geoanalytics-dashboard:2026
+    container_name: geo-dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      GEOLAB_DATA: /data
+      GEOLAB_OFFLINE: "1"
+      DASH_H3_RES: "8"
+      DASH_K_ANON: "5"
+    volumes:
+      - ./../data:/data
+    depends_on:
+      - jupyter
+    restart: unless-stopped
+
   postgis:
     image: postgis/postgis:17-3.5
     platform: linux/amd64

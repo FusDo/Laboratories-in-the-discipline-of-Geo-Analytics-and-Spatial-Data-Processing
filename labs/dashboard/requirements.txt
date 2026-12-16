@@ -1,0 +1,8 @@
+# Версии совпадают с образом geoanalytics-lab:2026 (устанавливаются в нём).
+streamlit==1.50.0
+pydeck==0.9.4
+duckdb==1.5.6
+geopandas==1.2.1
+pyarrow==26.0.1
+h3==4.5.1
+mapclassify==2.11.0

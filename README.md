@@ -55,11 +55,19 @@ geocourse/
 │   │   ├── lab_06_modeling.ipynb               # исполненный ноутбук (с выводами)
 │   │   ├── lab_06_modeling.py                  # исходник в percent-формате
 │   │   └── figures/                            # вариограмма, кригинг, GWR
-│   └── lab07/
-│       ├── REPORT_lab07.md                     # отчёт по ЛР7
-│       ├── lab_07_typical_tasks.ipynb          # исполненный ноутбук (с выводами)
-│       ├── lab_07_typical_tasks.py             # исходник в percent-формате
-│       └── figures/                            # 6 карт и графиков кейса
+│   ├── lab07/
+│   │   ├── REPORT_lab07.md                     # отчёт по ЛР7
+│   │   ├── lab_07_typical_tasks.ipynb          # исполненный ноутбук (с выводами)
+│   │   ├── lab_07_typical_tasks.py             # исходник в percent-формате
+│   │   └── figures/                            # 6 карт и графиков кейса
+│   ├── lab08/
+│   │   ├── REPORT_lab08.md                     # отчёт по ЛР8
+│   │   ├── lab_08_dashboard_prototyping.ipynb  # ноутбук-прототип запросов
+│   │   ├── lab_08_dashboard_prototyping.py     # исходник в percent-формате
+│   │   └── figures/                            # классификация, k-анонимность, производительность
+│   └── dashboard/                              # приложение ЛР8 (Streamlit, порт 8501)
+│       ├── app.py, data_prep.py, Dockerfile, requirements.txt, README.md
+│       └── .streamlit/config.toml
 ├── data/                       # том данных (в git не попадает)
 └── tools/
     ├── py2ipynb.py             # .py -> .ipynb без зависимостей
