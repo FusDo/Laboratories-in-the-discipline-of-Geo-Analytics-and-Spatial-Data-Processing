@@ -50,11 +50,16 @@ geocourse/
 │   │   ├── lab_05_esda_hypothesis.ipynb        # исполненный ноутбук (с выводами)
 │   │   ├── lab_05_esda_hypothesis.py           # исходник в percent-формате
 │   │   └── figures/                            # 5 графиков и карт ESDA
-│   └── lab06/
-│       ├── REPORT_lab06.md                     # отчёт по ЛР6
-│       ├── lab_06_modeling.ipynb               # исполненный ноутбук (с выводами)
-│       ├── lab_06_modeling.py                  # исходник в percent-формате
-│       └── figures/                            # вариограмма, кригинг, GWR
+│   ├── lab06/
+│   │   ├── REPORT_lab06.md                     # отчёт по ЛР6
+│   │   ├── lab_06_modeling.ipynb               # исполненный ноутбук (с выводами)
+│   │   ├── lab_06_modeling.py                  # исходник в percent-формате
+│   │   └── figures/                            # вариограмма, кригинг, GWR
+│   └── lab07/
+│       ├── REPORT_lab07.md                     # отчёт по ЛР7
+│       ├── lab_07_typical_tasks.ipynb          # исполненный ноутбук (с выводами)
+│       ├── lab_07_typical_tasks.py             # исходник в percent-формате
+│       └── figures/                            # 6 карт и графиков кейса
 ├── data/                       # том данных (в git не попадает)
 └── tools/
     ├── py2ipynb.py             # .py -> .ipynb без зависимостей

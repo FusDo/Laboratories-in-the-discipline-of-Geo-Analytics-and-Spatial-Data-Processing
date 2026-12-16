@@ -41,6 +41,9 @@ __all__ = [
     "DATA_DIR",
     "SEED",
     "UFA_BBOX",
+    "CITY_CENTER",
+    "CITY_CRS_GEO",
+    "CITY_CRS_PROJ",
     "env_report",
     "version",
     "have",
@@ -53,6 +56,8 @@ __all__ = [
     "demo_points",
     "demo_polygons",
     "demo_lines",
+    "demo_grid",
+    "demo_trajectories",
     "write_partitioned_geoparquet",
     "overture_release",
     "overture_schema_version",
@@ -62,6 +67,9 @@ SEED = 42
 
 # Область интереса курса — Уфа и окрестности: (xmin, ymin, xmax, ymax) в градусах.
 UFA_BBOX = (55.85, 54.60, 56.20, 54.85)
+CITY_CENTER = (54.74, 55.97)  # (lat, lon) центра учебного города
+CITY_CRS_GEO = "EPSG:4326"
+CITY_CRS_PROJ = "EPSG:32640"
 
 # Пакеты, наличие которых проверяет env_report() по умолчанию.
 CORE_PACKAGES = [
@@ -443,6 +451,91 @@ def demo_polygons(rows: int = 12, cols: int = 12, seed: int = SEED):
         np.clip(0.35 + 0.10 * latent_field + rng.normal(0.0, 0.015, size=len(grid)), 0.05, 0.95), 3
     )
     return grid
+
+
+def demo_grid(res: int = 8, bbox: tuple[float, float, float, float] | None = None):
+    """H3-сетка разрешения res, покрывающая область (bbox) — GeoDataFrame полигонов."""
+    import geopandas as gpd
+    import h3
+    import numpy as np
+    from shapely.geometry import Polygon
+
+    xmin, ymin, xmax, ymax = bbox or UFA_BBOX
+    step = 0.004
+    cells = set()
+    for lat in np.arange(ymin, ymax + step, step):
+        for lon in np.arange(xmin, xmax + step, step):
+            cells.add(h3.latlng_to_cell(float(lat), float(lon), res))
+    rows = []
+    for cell in sorted(cells):
+        boundary = h3.cell_to_boundary(cell)
+        poly = Polygon([(lon, lat) for lat, lon in boundary])
+        rows.append({"h3": cell, "geometry": poly})
+    return gpd.GeoDataFrame(rows, geometry="geometry", crs=CITY_CRS_GEO)
+
+
+def demo_trajectories(n_tracks: int = 30, n_points: int = 200, seed: int = SEED, step_s: int = 15):
+    """Синтетические клиентские треки (GPS) со стоянками.
+
+    Возвращает GeoDataFrame (EPSG:4326) с колонками track_id, point_id, timestamp,
+    is_stop (эталонный флаг стоянки), geometry (Point). Шаг записи 15 с.
+    """
+    import geopandas as gpd
+    import numpy as np
+    import pandas as pd
+    from pyproj import Transformer
+    from shapely.geometry import Point
+
+    rng = np.random.default_rng(seed)
+    back = Transformer.from_crs(CITY_CRS_PROJ, CITY_CRS_GEO, always_xy=True)
+    cx, cy = 436_500.0, 6_062_000.0
+    t0 = pd.Timestamp("2026-05-01", tz="UTC")
+    records = []
+    for track_id in range(n_tracks):
+        x = cx + rng.uniform(-8000, 8000)
+        y = cy + rng.uniform(-8000, 8000)
+        heading = rng.uniform(0.0, 2.0 * math.pi)
+        is_stop = np.zeros(n_points, dtype=bool)
+        xs = np.empty(n_points)
+        ys = np.empty(n_points)
+        idx = 0
+        while idx < n_points:
+            if rng.random() < 0.25:
+                dur = min(int(rng.integers(12, 17)), n_points - idx)
+                sx = x + rng.normal(0.0, 3.0)
+                sy = y + rng.normal(0.0, 3.0)
+                for k in range(dur):
+                    xs[idx + k] = sx + rng.normal(0.0, 4.0)
+                    ys[idx + k] = sy + rng.normal(0.0, 4.0)
+                    is_stop[idx + k] = True
+                x, y = sx, sy
+                idx += dur
+                heading = rng.uniform(0.0, 2.0 * math.pi)
+            else:
+                seg = min(int(rng.integers(10, 36)), n_points - idx)
+                speed = rng.uniform(5.0, 12.0)
+                for k in range(seg):
+                    heading += rng.normal(0.0, 0.08)
+                    step_m = speed * step_s
+                    x += step_m * math.cos(heading) + rng.normal(0.0, 0.5)
+                    y += step_m * math.sin(heading) + rng.normal(0.0, 0.5)
+                    xs[idx + k] = x
+                    ys[idx + k] = y
+                idx += seg
+        lon, lat = back.transform(xs, ys)
+        for k in range(n_points):
+            records.append(
+                {
+                    "track_id": track_id,
+                    "point_id": k,
+                    "timestamp": t0 + pd.Timedelta(seconds=step_s * k),
+                    "is_stop": bool(is_stop[k]),
+                    "geometry": Point(float(lon[k]), float(lat[k])),
+                }
+            )
+    gdf = gpd.GeoDataFrame(records, geometry="geometry", crs=CITY_CRS_GEO)
+    gdf["timestamp"] = pd.to_datetime(gdf["timestamp"], utc=True)
+    return gdf
 
 
 def demo_lines(n: int = 1600, seed: int = SEED, bbox: tuple[float, float, float, float] | None = None):
