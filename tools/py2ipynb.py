@@ -77,7 +77,6 @@ def build_notebook(py_path: Path) -> dict:
                 "name": "python3",
             },
             "language_info": {"name": "python", "version": "3.13"},
-            "jupytext": {"formats": "ipynb,py:percent"},
         },
         "nbformat": 4,
         "nbformat_minor": 5,
