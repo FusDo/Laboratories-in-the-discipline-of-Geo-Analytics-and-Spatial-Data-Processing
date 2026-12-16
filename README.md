@@ -45,11 +45,16 @@ geocourse/
 │   │   ├── lab_04_descriptive_spatial.ipynb    # исполненный ноутбук (с выводами)
 │   │   ├── lab_04_descriptive_spatial.py       # исходник в percent-формате
 │   │   └── figures/                            # 5 карт и графиков
-│   └── lab05/
-│       ├── REPORT_lab05.md                     # отчёт по ЛР5
-│       ├── lab_05_esda_hypothesis.ipynb        # исполненный ноутбук (с выводами)
-│       ├── lab_05_esda_hypothesis.py           # исходник в percent-формате
-│       └── figures/                            # 5 графиков и карт ESDA
+│   ├── lab05/
+│   │   ├── REPORT_lab05.md                     # отчёт по ЛР5
+│   │   ├── lab_05_esda_hypothesis.ipynb        # исполненный ноутбук (с выводами)
+│   │   ├── lab_05_esda_hypothesis.py           # исходник в percent-формате
+│   │   └── figures/                            # 5 графиков и карт ESDA
+│   └── lab06/
+│       ├── REPORT_lab06.md                     # отчёт по ЛР6
+│       ├── lab_06_modeling.ipynb               # исполненный ноутбук (с выводами)
+│       ├── lab_06_modeling.py                  # исходник в percent-формате
+│       └── figures/                            # вариограмма, кригинг, GWR
 ├── data/                       # том данных (в git не попадает)
 └── tools/
     ├── py2ipynb.py             # .py -> .ipynb без зависимостей

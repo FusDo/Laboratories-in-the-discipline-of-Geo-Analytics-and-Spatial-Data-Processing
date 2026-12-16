@@ -10,3 +10,5 @@ pmtiles==3.5.0
 streamlit==1.50.0
 nbstripout==0.8.1
 jupytext==1.17.2
+spreg==1.9.2
+mgwr==2.2.1
