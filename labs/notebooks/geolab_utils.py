@@ -52,8 +52,10 @@ __all__ = [
     "load_or_synth",
     "demo_points",
     "demo_polygons",
+    "demo_lines",
     "write_partitioned_geoparquet",
     "overture_release",
+    "overture_schema_version",
 ]
 
 SEED = 42
@@ -254,42 +256,64 @@ def cached_download(
     return destination
 
 
-def load_or_synth(
-    path: str | Path,
-    synth,
-    *,
-    url: str | None = None,
-    force: bool = False,
-    **synth_kwargs,
-):
-    """Читает GeoParquet из кэша, а при его отсутствии строит слой функцией `synth`.
+def load_or_synth(loader, synth=None, *, what: str = "слой", **synth_kwargs):
+    """Загружает слой из сети/кэша или строит синтетический fallback.
 
-    Параметры:
-        path   — файл GeoParquet (например, DATA_DIR / "silver" / "points.parquet");
-        synth  — вызываемый объект без обязательных аргументов, возвращающий GeoDataFrame;
-        url    — если задан, файл сначала пытаются скачать (через cached_download);
-        force  — пересоздать слой, даже если файл существует.
+    Два варианта вызова:
 
-    Возвращает GeoDataFrame.
+    1. Основной (как в методичках ЛР2+)::
+
+           frame, src = load_or_synth(load_overture, synth_places, what="POI Overture")
+
+       `loader` — вызываемый объект без обязательных аргументов, возвращающий
+       GeoDataFrame; `synth` — такой же генератор синтетической замены.
+       Возвращает кортеж `(GeoDataFrame, "real" | "synthetic")`. В режиме
+       `GEOLAB_OFFLINE=1` загрузчик не вызывается вовсе; любая ошибка загрузчика
+       приводит к синтетической ветке с печатью причины.
+
+    2. Файловый: `load_or_synth(path, synth, url=None, force=False)` — читает
+       GeoParquet из кэша, а при отсутствии файла строит слой `synth(...)` и
+       сохраняет его в `path`. Возвращает GeoDataFrame.
     """
     import geopandas as gpd
 
-    path = Path(path)
-    if path.exists() and not force:
-        return gpd.read_parquet(path)
+    file_mode = isinstance(loader, (str, Path)) and not callable(loader)
+    if file_mode:
+        path = Path(loader)
+        if path.exists() and not synth_kwargs.pop("force", False):
+            return gpd.read_parquet(path)
+        url = synth_kwargs.pop("url", None)
+        if url is not None:
+            try:
+                downloaded = cached_download(url, filename=path.name)
+                return gpd.read_parquet(downloaded)
+            except Exception:
+                if offline():
+                    raise
+        frame = synth(**synth_kwargs) if callable(synth) else synth
+        path.parent.mkdir(parents=True, exist_ok=True)
+        frame.to_parquet(path, write_covering_bbox=True, index=False)
+        return frame
 
-    if url is not None:
-        try:
-            downloaded = cached_download(url, filename=path.name)
-            return gpd.read_parquet(downloaded)
-        except Exception:
-            if offline():
-                raise
+    # Основной (callable) режим. Загрузчик сам отвечает за кэш и за то, чтобы в режиме
+    # offline() не обращаться к сети; здесь любая его ошибка переводит ветку в синтетику.
+    if offline():
+        print(f"[offline] {what}: сеть отключена, проверяем кэш/fallback")
+    try:
+        frame = loader() if callable(loader) else loader
+        if frame is not None and len(frame) > 0:
+            return frame, "real"
+        print(f"[fallback] {what}: источник вернул пустой слой")
+    except Exception as exc:  # noqa: BLE001 — грузопадение источника ожидаемо
+        reason = str(exc).splitlines()[0][:200] if str(exc) else ""
+        print(f"[fallback] {what}: {type(exc).__name__}: {reason}")
 
     frame = synth(**synth_kwargs) if callable(synth) else synth
-    path.parent.mkdir(parents=True, exist_ok=True)
-    frame.to_parquet(path, write_covering_bbox=True, index=False)
-    return frame
+    print(
+        f"[fallback] {what}: используются синтетические данные — "
+        "результаты воспроизводимы, но модельные"
+    )
+    return frame, "synthetic"
 
 
 # ---------------------------------------------------------------------------
@@ -409,6 +433,78 @@ def demo_polygons(rows: int = 12, cols: int = 12, seed: int = SEED):
     return grid
 
 
+def demo_lines(n: int = 1600, seed: int = SEED, bbox: tuple[float, float, float, float] | None = None):
+    """Синтетическая уличная сеть (LineString) для темы transportation/segment.
+
+    Модель: отрезки «квартальной сетки» со слегка повёрнутыми осями (как линии
+    Васильевского острова) и небольшим изломом посередине. Атрибуты:
+    id (GERS-подобный), name, road_class, confidence, geometry (EPSG:4326).
+    """
+    import geopandas as gpd
+    import numpy as np
+    from shapely.geometry import LineString
+
+    rng = np.random.default_rng(seed)
+    if bbox is None:
+        bbox = (30.21, 59.92, 30.30, 59.96)
+    xmin, ymin, xmax, ymax = bbox
+
+    classes = [
+        "primary", "secondary", "tertiary", "residential", "service",
+        "footway", "pedestrian", "cycleway", "unclassified", "living_street",
+    ]
+    probs = [0.04, 0.06, 0.08, 0.26, 0.12, 0.12, 0.06, 0.05, 0.11, 0.10]
+
+    names_pool = [
+        "Большой проспект В.О.", "Средний проспект В.О.", "Малый проспект В.О.",
+        "8-я линия В.О.", "9-я линия В.О.", "Университетская набережная",
+        "набережная Лейтенанта Шмидта", "Биржевая линия", "Кожевенная линия",
+        "22-я линия В.О.", "1-я линия В.О.", "Кадетская линия",
+        "Тучков переулок", "Биржевой переулок", "Волховский переулок",
+        "Детская улица", "Уральская улица", "Гаванская улица",
+        "Опочинина улица", "Шкиперский проток",
+    ]
+
+    # Метрика: 1 градус широты ~ 111.3 км, долготы на 60° с.ш. ~ 55.8 км.
+    m_per_lat = 111_300.0
+    m_per_lon = 111_320.0 * math.cos(math.radians((ymin + ymax) / 2))
+
+    grid_angle = math.radians(-28.0)  # ориентация сетки линий В.О.
+    records = []
+    for index in range(n):
+        x0 = rng.uniform(xmin, xmax)
+        y0 = rng.uniform(ymin, ymax)
+        theta = grid_angle + (0.0 if index % 2 == 0 else math.pi / 2) + rng.normal(0.0, 0.05)
+        length_m = rng.uniform(40.0, 180.0)
+
+        dx_m = length_m * math.cos(theta)
+        dy_m = length_m * math.sin(theta)
+        # лёгкий излом посередине
+        mx = x0 + 0.5 * dx_m / m_per_lon + rng.normal(0.0, 0.5) / m_per_lon
+        my = y0 + 0.5 * dy_m / m_per_lat + rng.normal(0.0, 0.5) / m_per_lat
+        x1 = x0 + dx_m / m_per_lon
+        y1 = y0 + dy_m / m_per_lat
+
+        road_class = str(rng.choice(classes, p=probs))
+        name = str(rng.choice(names_pool))
+        if rng.random() < 0.04:  # вариации написания
+            name = rng.choice([name.upper(), f" {name}", f"{name} "])
+        if rng.random() < 0.05:  # безымянные участки
+            name = None
+
+        records.append(
+            {
+                "id": f"ovt_{index:06d}",
+                "name": name,
+                "road_class": road_class,
+                "confidence": round(float(rng.uniform(0.55, 1.0)), 3),
+                "geometry": LineString([(x0, y0), (mx, my), (x1, y1)]),
+            }
+        )
+
+    return gpd.GeoDataFrame(records, geometry="geometry", crs="EPSG:4326")
+
+
 # ---------------------------------------------------------------------------
 # Запись GeoParquet
 # ---------------------------------------------------------------------------
@@ -453,6 +549,11 @@ def write_partitioned_geoparquet(
 # ---------------------------------------------------------------------------
 # Overture Maps
 # ---------------------------------------------------------------------------
+def overture_schema_version(release: str) -> str:
+    """Версия схемы Overture Maps для релиза: v2.0.0 действует с 2026-09-23.0."""
+    return "v2.0.0" if str(release) >= "2026-09-23.0" else "v1.0.0"
+
+
 def overture_release(timeout: int = 15) -> str:
     """Актуальный идентификатор релиза Overture Maps (например, "2026-11-18.0").
 

@@ -27,10 +27,14 @@ geocourse/
 ├── labs/
 │   ├── notebooks/
 │   │   └── geolab_utils.py             # общий модуль курса
-│   └── lab01/                          # лабораторные разделены по номерам
-│       ├── REPORT_lab01.md                     # отчёт по ЛР1
-│       ├── lab_01_environment_check.ipynb      # исполненный ноутбук (с выводами)
-│       └── lab_01_environment_check.py         # исходник в percent-формате
+│   ├── lab01/                          # лабораторные разделены по номерам
+│   │   ├── REPORT_lab01.md                     # отчёт по ЛР1
+│   │   ├── lab_01_environment_check.ipynb      # исполненный ноутбук (с выводами)
+│   │   └── lab_01_environment_check.py         # исходник в percent-формате
+│   └── lab02/
+│       ├── REPORT_lab02.md                     # отчёт по ЛР2
+│       ├── lab_02_data_preparation.ipynb       # исполненный ноутбук (с выводами)
+│       └── lab_02_data_preparation.py          # исходник в percent-формате
 ├── data/                       # том данных (в git не попадает)
 └── tools/
     ├── py2ipynb.py             # .py -> .ipynb без зависимостей
