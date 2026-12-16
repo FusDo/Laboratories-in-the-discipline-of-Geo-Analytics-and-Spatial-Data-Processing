@@ -24,15 +24,20 @@ geocourse/
 │   ├── docker-compose.yml      # сервисы jupyter / postgis / minio
 │   └── initdb/
 │       └── 01_extensions.sql   # PostGIS + схемы bronze/silver/gold
-├── labs/notebooks/
-│   ├── geolab_utils.py                 # общий модуль курса
-│   ├── lab_01_environment_check.py     # ноутбук в percent-формате (источник истины)
-│   └── lab_01_environment_check.ipynb  # сгенерирован из .py
+├── labs/
+│   ├── notebooks/
+│   │   └── geolab_utils.py             # общий модуль курса
+│   └── lab01/                          # лабораторные разделены по номерам
+│       ├── REPORT_lab01.md                     # отчёт по ЛР1
+│       ├── lab_01_environment_check.ipynb      # исполненный ноутбук (с выводами)
+│       └── lab_01_environment_check.py         # исходник в percent-формате
 ├── data/                       # том данных (в git не попадает)
 └── tools/
     ├── py2ipynb.py             # .py -> .ipynb без зависимостей
     └── smoke_test_geolab.py    # проверка ядра геостека без Docker
 ```
+
+Новые лабораторные добавляются в отдельные каталоги: `labs/lab02/`, `labs/lab03/` и т. д.
 
 ## Требования
 
@@ -57,7 +62,8 @@ JupyterLab: <http://localhost:8888/lab?token=geolab>
 Консоль S3: <http://localhost:9001> (`minioadmin` / `minioadmin`)
 PostGIS с хоста: `localhost:55432`, БД `geolab`, `geo` / `geo`
 
-Ноутбук: `labs/notebooks/lab_01_environment_check.ipynb`.
+Ноутбук ЛР1: `labs/lab01/lab_01_environment_check.ipynb` (исполненный, с выводами).
+Отчёт: `labs/lab01/REPORT_lab01.md`.
 
 ## Если сборка падает
 
@@ -107,7 +113,7 @@ PostGIS и S3-хранилище так не проверяются — для �
   `pyogrio` пишет `ERROR 1: PROJ: proj_create_from_database: Open of ... failed`.
 - `tools/py2ipynb.py` присваивает ячейкам `id` (требование nbformat 4.5).
 
-Полный протокол прогона, замеры варианта 4 и каталог проблем — в `REPORT_lab01.md`.
+Полный протокол прогона, замеры варианта 4 и каталог проблем — в `labs/lab01/REPORT_lab01.md`.
 
 ## Оффлайн- и учебные ограничения
 
